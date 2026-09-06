@@ -1,0 +1,33 @@
+# Local datasets and generated results
+/data/
+/output/
+
+# External repositories cloned by bash/install.sh
+/.repositories/
+
+# Python caches and package/build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Native/CMake/Ninja build artifacts
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+.ninja_deps
+.ninja_log
+*.o
+*.obj
+*.a
+*.so
+
+# Editors and operating-system metadata
+.vscode/
+.idea/
+.DS_Store
