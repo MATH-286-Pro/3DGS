@@ -5,6 +5,16 @@
 https://colmap.github.io/
 ```
 
+## 安装
+```bash
+# 完整安装：先配置 NVIDIA Container Toolkit，再下载第三方仓库
+./install/install.sh
+
+# 也可以按需单独运行
+./install/install_nvidia.sh
+./install/install_repo.sh
+```
+
 ## image 2 colmap
 ```bash
 # 安装 docker CUDA 版本
@@ -28,7 +38,11 @@ colmap automatic_reconstructor \
 
 ## colmap 2 point cloud
 ```bash
-./bash/data_colmap2gs.sh
+# 使用 3D Gaussian Splatting 训练（结果写入 data/<场景名>/3dgs）
+./bash/data_colmap2gs3d.sh ./data/<场景名> 30000
+
+# 使用 2D Gaussian Splatting 训练（结果写入 data/<场景名>/2dgs）
+./bash/data_colmap2gs2d.sh ./data/<场景名> 30000
 ```
 
 
@@ -36,10 +50,11 @@ colmap automatic_reconstructor \
 
 # diff-gaussian-rasterization 编译兼容性修改
 
-修改文件：
+修改文件（`install/install_repo.sh` 会在 clone 后自动应用）：
 
 ```text
-gaussian-splatting/submodules/diff-gaussian-rasterization/cuda_rasterizer/rasterizer_impl.h
+gaussian-splatting-3d/submodules/diff-gaussian-rasterization/cuda_rasterizer/rasterizer_impl.h
+gaussian-splatting-2d/submodules/diff-surfel-rasterization/cuda_rasterizer/rasterizer_impl.h
 ```
 
 该头文件直接使用了 `std::uintptr_t`、`uint32_t` 和 `uint64_t`，但上游版本没有直接包含定义这些定宽整数类型的标准头文件。为避免依赖其他头文件的间接包含、并提高不同 CUDA/GCC 版本下的编译兼容性，在头文件开头加入：
@@ -59,6 +74,6 @@ gaussian-splatting/submodules/diff-gaussian-rasterization/cuda_rasterizer/raster
 ```bash
 cd /home/rog-b860i-ubuntu/Documents/Project_robotics/3DGS
 
-pip install ./gaussian-splatting/submodules/diff-gaussian-rasterization \
+pip install ./gaussian-splatting-3d/submodules/diff-gaussian-rasterization \
   --no-build-isolation --no-cache-dir
 ```

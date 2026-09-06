@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: ./bash/data_colmap2gs.sh <data_directory> [iterations] [train.py options...]
-# Example: ./bash/data_colmap2gs.sh ./data/south-building 30000 --resolution 2
+# Usage: ./bash/data_colmap2gs3d.sh <data_directory> [iterations] [train.py options...]
+# Example: ./bash/data_colmap2gs3d.sh ./data/south-building 30000 --resolution 2
 # Activate the gaussian_splatting Conda environment before running this script.
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,9 +14,8 @@ fi
 SOURCE="$(realpath "$1")"
 SCENE="$(basename "$SOURCE")"
 ITERATIONS="${2:-30000}"
-COLMAP="${SOURCE}/dense/0"
 INPUT="${SOURCE}/gs_input"
-MODEL="${ROOT}/output/${SCENE}"
+MODEL="${SOURCE}/3dgs"
 shift
 [[ $# -eq 0 ]] || shift
 
@@ -25,10 +24,19 @@ shift
     exit 1
 }
 
-[[ -f "${ROOT}/gaussian-splatting/train.py" ]] || {
-    echo "Error: gaussian-splatting/train.py not found" >&2
+[[ -f "${ROOT}/gaussian-splatting-3d/train.py" ]] || {
+    echo "Error: gaussian-splatting-3d/train.py not found" >&2
     exit 1
 }
+
+COLMAP="${SOURCE}/dense/0"
+[[ -d "${COLMAP}/images" && -d "${COLMAP}/sparse" ]] || {
+    echo "Error: no COLMAP model found at ${COLMAP}" >&2
+    exit 1
+}
+
+IMAGE_COUNT="$(find "${COLMAP}/images" -maxdepth 1 -type f | wc -l)"
+
 [[ -d "${COLMAP}/images" ]] || {
     echo "Error: missing ${COLMAP}/images" >&2
     exit 1
@@ -49,9 +57,10 @@ for file in cameras.bin images.bin points3D.bin; do
 done
 
 echo "Scene: ${SCENE}"
+echo "COLMAP model: ${COLMAP} (${IMAGE_COUNT} images)"
 echo "Input: ${INPUT}"
 echo "Output: ${MODEL}"
 
-cd "${ROOT}/gaussian-splatting"
+cd "${ROOT}/gaussian-splatting-3d"
 python train.py -s "${INPUT}" -m "${MODEL}" \
     --iterations "${ITERATIONS}" "$@"

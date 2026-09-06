@@ -2,7 +2,7 @@
 /data/
 /output/
 
-# External repositories cloned by bash/install.sh
+# External repositories cloned by install/install_repo.sh
 /.repositories/
 
 # Python caches and package/build artifacts
