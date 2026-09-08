@@ -45,6 +45,21 @@ colmap automatic_reconstructor \
 ./bash/data_colmap2gs2d.sh ./data/<场景名> 30000
 ```
 
+## Gaussian 变换同步到 mesh
+
+根据变换前后的 Gaussian PLY 估计空间变换，并应用到 Poisson mesh：
+
+```bash
+python3 -m transform.mesh_transform \
+  data/my_house/3dgs/point_cloud/iteration_7000/point_cloud.ply \
+  data/my_house/3dgs/point_cloud/iteration_7000/point_cloud_transform.ply \
+  data/my_house/dense/0/meshed-poisson.ply
+```
+
+默认输出到 mesh 同目录下的 `meshed-poisson_transformed.ply`。可以用
+`-o <路径>` 指定其他输出位置。模块通过 Gaussian 外观属性匹配点，因此不要求
+两个 Gaussian 文件保持相同的顶点顺序；mesh 的面、颜色及其他属性保持不变。
+
 
 
 
