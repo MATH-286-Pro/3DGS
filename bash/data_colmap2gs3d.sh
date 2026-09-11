@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Usage: ./bash/data_colmap2gs3d.sh <data_directory> [iterations] [train.py options...]
 # Example: ./bash/data_colmap2gs3d.sh ./data/south-building 30000 --resolution 2
-# Activate the gaussian_splatting Conda environment before running this script.
+# Run bash.install/install_gs.sh once before using this script.
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ $# -lt 1 ]]; then
@@ -26,6 +26,11 @@ shift
 
 [[ -f "${ROOT}/gaussian-splatting-3d/train.py" ]] || {
     echo "Error: gaussian-splatting-3d/train.py not found" >&2
+    exit 1
+}
+
+[[ -x "${ROOT}/.venv/bin/python" ]] || {
+    echo "Error: uv environment not found; run ${ROOT}/bash.install/install_gs.sh first" >&2
     exit 1
 }
 
@@ -62,5 +67,5 @@ echo "Input: ${INPUT}"
 echo "Output: ${MODEL}"
 
 cd "${ROOT}/gaussian-splatting-3d"
-python train.py -s "${INPUT}" -m "${MODEL}" \
+uv run --project "${ROOT}" --no-sync python train.py -s "${INPUT}" -m "${MODEL}" \
     --iterations "${ITERATIONS}" "$@"

@@ -3,59 +3,85 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
-conda create -n gaussian_splatting python=3.10 -y
-conda activate gaussian_splatting
+UV_BIN="${UV_BIN:-uv}"
+UV_CACHE_DIR="${UV_CACHE_DIR:-${ROOT}/.uv-cache}"
+export UV_CACHE_DIR
 
-python -m pip install --upgrade pip setuptools wheel ninja
+command -v "${UV_BIN}" >/dev/null 2>&1 || {
+  echo "错误：未找到 uv。请先安装：https://docs.astral.sh/uv/" >&2
+  exit 1
+}
 
-pip install torch torchvision torchaudio \
-  --index-url https://download.pytorch.org/whl/cu128
+for repository in gaussian-splatting-3d gaussian-splatting-2d; do
+  [[ -d "${ROOT}/${repository}/submodules" ]] || {
+    echo "错误：缺少 ${repository}，请先运行 ${ROOT}/bash.install/install_repo.sh" >&2
+    exit 1
+  }
+done
 
-conda install -c nvidia cuda-toolkit=12.8 -y
+cuda_release() {
+  local cuda_root="$1"
+  "${cuda_root}/bin/nvcc" --version 2>/dev/null \
+    | sed -n 's/.*release \([0-9][0-9.]*\).*/\1/p' \
+    | head -n 1
+}
 
-# 配置 conda 环境
-conda env config vars set CUDA_HOME="$CONDA_PREFIX"
-conda deactivate
-conda activate gaussian_splatting
+find_cuda_home() {
+  local candidate=""
+  local nvcc_path=""
+  local -a candidates=()
 
-# 安装 python 依赖
-cd "${ROOT}/gaussian-splatting-3d"
-pip install plyfile tqdm opencv-python joblib
+  [[ -z "${CUDA_HOME:-}" ]] || candidates+=("${CUDA_HOME}")
+  candidates+=("/usr/local/cuda-12.8" "/usr/local/cuda" "/opt/cuda-12.8" "/opt/cuda")
 
-export CUDA_HOME="$CONDA_PREFIX"
-export PATH="$CUDA_HOME/bin:$PATH"
-export TORCH_CUDA_ARCH_LIST="12.0"
+  if command -v nvcc >/dev/null 2>&1; then
+    nvcc_path="$(readlink -f "$(command -v nvcc)")"
+    candidates+=("$(dirname "$(dirname "${nvcc_path}")")")
+  fi
 
-export CC=/usr/bin/gcc
-export CXX=/usr/bin/g++
-export CUDAHOSTCXX=/usr/bin/g++
-export MAX_JOBS=4
+  # Migration fallback: reuse only the CUDA compiler from the previous Conda
+  # environment. Python and project packages still live exclusively in .venv.
+  if command -v conda >/dev/null 2>&1; then
+    nvcc_path="$(conda run -n gaussian_splatting which nvcc 2>/dev/null || true)"
+    [[ -z "${nvcc_path}" ]] || candidates+=("$(dirname "$(dirname "${nvcc_path}")")")
+  fi
 
-pip install ./submodules/diff-gaussian-rasterization \
-  --no-build-isolation --no-cache-dir
+  for candidate in "${candidates[@]}"; do
+    if [[ -x "${candidate}/bin/nvcc" && "$(cuda_release "${candidate}")" == "12.8" ]]; then
+      printf '%s\n' "${candidate}"
+      return 0
+    fi
+  done
+  return 1
+}
 
-pip install ./submodules/simple-knn \
-  --no-build-isolation --no-cache-dir
+CUDA_HOME="$(find_cuda_home)" || {
+  echo "错误：PyTorch cu128 扩展需要 CUDA Toolkit 12.8（包括 nvcc）。" >&2
+  echo "请安装 CUDA Toolkit 12.8，或通过 CUDA_HOME=/path/to/cuda-12.8 指定路径。" >&2
+  exit 1
+}
+export CUDA_HOME
+export PATH="${CUDA_HOME}/bin:${PATH}"
+export CC="${CC:-/usr/bin/gcc}"
+export CXX="${CXX:-/usr/bin/g++}"
+export CUDAHOSTCXX="${CUDAHOSTCXX:-${CXX}}"
+export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-12.0}"
+export MAX_JOBS="${MAX_JOBS:-4}"
 
-pip install ./submodules/fused-ssim \
-  --no-build-isolation --no-cache-dir
+echo "uv: $("${UV_BIN}" --version)"
+echo "CUDA_HOME: ${CUDA_HOME} (CUDA $(cuda_release "${CUDA_HOME}"))"
+echo "TORCH_CUDA_ARCH_LIST: ${TORCH_CUDA_ARCH_LIST}"
 
+cd "${ROOT}"
+"${UV_BIN}" sync
 
+"${UV_BIN}" run --no-sync python - <<'PY'
+import torch
+import diff_gaussian_rasterization
+import diff_surfel_rasterization
+import fused_ssim
+import simple_knn._C
 
-# 安装 2D Gaussian Splatting 额外依赖。
-pip install \
-  open3d \
-  mediapy \
-  lpips \
-  scikit-image \
-  trimesh
-
-export CC=/usr/bin/gcc
-export CXX=/usr/bin/g++
-export CUDAHOSTCXX=/usr/bin/g++
-export CUDA_HOME="$CONDA_PREFIX"
-export TORCH_CUDA_ARCH_LIST="12.0"
-export MAX_JOBS=4
-
-pip install ./gaussian-splatting-2d/submodules/diff-surfel-rasterization \
-  --no-build-isolation --no-cache-dir
+print(f"Python/PyTorch environment ready: torch={torch.__version__}, CUDA runtime={torch.version.cuda}")
+print("3DGS and 2DGS CUDA extensions imported successfully")
+PY
