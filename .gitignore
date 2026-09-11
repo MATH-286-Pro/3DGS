@@ -6,6 +6,8 @@
 /.repositories/
 
 # Python caches and package/build artifacts
+/.venv/
+/.uv-cache/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -31,3 +33,5 @@ compile_commands.json
 .vscode/
 .idea/
 .DS_Store
+
+.log
