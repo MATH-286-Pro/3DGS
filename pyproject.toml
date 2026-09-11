@@ -1,0 +1,51 @@
+[project]
+name = "gaussian-splatting-workspace"
+version = "0.1.0"
+description = "Reproducible Python environment for the bundled 3DGS and 2DGS repositories"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "diff-gaussian-rasterization",
+    "diff-surfel-rasterization",
+    "fused-ssim",
+    "joblib",
+    "lpips",
+    "mediapy",
+    "ninja",
+    "open3d",
+    "opencv-python",
+    "plyfile",
+    "scikit-image",
+    "setuptools",
+    "simple-knn",
+    "torch==2.11.0",
+    "torchaudio==2.11.0",
+    "torchvision==0.26.0",
+    "tqdm",
+    "trimesh",
+    "wheel",
+]
+
+[tool.uv]
+package = false
+
+# These legacy setup.py projects import setuptools and torch while generating
+# metadata and compiling. They do not declare either build dependency upstream.
+[tool.uv.extra-build-dependencies]
+diff-gaussian-rasterization = ["setuptools", "torch==2.11.0"]
+diff-surfel-rasterization = ["setuptools", "torch==2.11.0"]
+fused-ssim = ["setuptools", "torch==2.11.0"]
+simple-knn = ["setuptools", "torch==2.11.0"]
+
+[tool.uv.sources]
+diff-gaussian-rasterization = { path = "gaussian-splatting-3d/submodules/diff-gaussian-rasterization" }
+diff-surfel-rasterization = { path = "gaussian-splatting-2d/submodules/diff-surfel-rasterization" }
+fused-ssim = { path = "gaussian-splatting-3d/submodules/fused-ssim" }
+simple-knn = { path = "gaussian-splatting-3d/submodules/simple-knn" }
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
