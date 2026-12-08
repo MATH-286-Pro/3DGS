@@ -2,11 +2,11 @@
 set -euo pipefail
 
 # Run the complete video -> COLMAP -> 3DGS pipeline.
-# Usage: ./bash/process.sh <data_directory> [iterations] [train.py options...]
-# Example: ./bash/process.sh ./data/umi_space 30000 --resolution 2
+# Usage: ./bash/process.sh <data_directory> <dense_index> [iterations] [train.py options...]
+# Example: ./bash/process.sh ./data/umi_space 1 30000 --resolution 2
 
-if [[ $# -lt 1 ]]; then
-    echo "用法: $0 <数据目录> [训练迭代次数] [train.py 选项...]" >&2
+if [[ $# -lt 2 ]]; then
+    echo "用法: $0 <数据目录> <dense 编号> [训练迭代次数] [train.py 选项...]" >&2
     exit 1
 fi
 

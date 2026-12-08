@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: ./bash/data_colmap2gs2d.sh <data_directory> [iterations] [train.py options...]
-# Example: ./bash/data_colmap2gs2d.sh ./data/south-building 30000 --resolution 2
+# Usage: ./bash/data_colmap2gs2d.sh <data_directory> <dense_index> [iterations] [train.py options...]
+# Example: ./bash/data_colmap2gs2d.sh ./data/south-building 1 30000 --resolution 2
 # Run bash.install/install_gs.sh once before using this script.
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-if [[ $# -lt 1 ]]; then
-    echo "Usage: $0 <data_directory> [iterations] [train.py options...]" >&2
+if [[ $# -lt 2 ]]; then
+    echo "Usage: $0 <data_directory> <dense_index> [iterations] [train.py options...]" >&2
     exit 1
 fi
 
 SOURCE="$(realpath "$1")"
 SCENE="$(basename "$SOURCE")"
-ITERATIONS="${2:-30000}"
+DENSE_INDEX="$2"
+ITERATIONS="${3:-30000}"
 INPUT="${SOURCE}/gs2d_input"
 MODEL="${SOURCE}/2dgs"
-shift
+shift 2
 [[ $# -eq 0 ]] || shift
+
+[[ "$DENSE_INDEX" =~ ^[0-9]+$ ]] || {
+    echo "Error: dense index must be a non-negative integer: $DENSE_INDEX" >&2
+    exit 1
+}
 
 [[ -d "$SOURCE" ]] || {
     echo "Error: data directory not found: $SOURCE" >&2
@@ -34,7 +40,7 @@ shift
     exit 1
 }
 
-COLMAP="${SOURCE}/dense/0"
+COLMAP="${SOURCE}/dense/${DENSE_INDEX}"
 [[ -d "${COLMAP}/images" && -d "${COLMAP}/sparse" ]] || {
     echo "Error: no COLMAP model found at ${COLMAP}" >&2
     exit 1
@@ -47,6 +53,10 @@ mkdir -p "${INPUT}/sparse"
 [[ ! -L "${INPUT}/sparse/0" ]] || rm "${INPUT}/sparse/0"
 mkdir -p "${INPUT}/sparse/0"
 ln -sfn "${COLMAP}/images" "${INPUT}/images"
+
+# This file is generated from points3D.bin. Remove a cache left by another
+# dense model before relinking the selected model below.
+rm -f "${INPUT}/sparse/0/points3D.ply"
 
 for file in cameras.bin images.bin points3D.bin; do
     [[ -f "${COLMAP}/sparse/${file}" ]] || {

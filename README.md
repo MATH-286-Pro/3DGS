@@ -52,10 +52,14 @@ colmap automatic_reconstructor \
 ## colmap 2 point cloud
 ```bash
 # 使用 3D Gaussian Splatting 训练（结果写入 data/<场景名>/3dgs）
-./bash/data_colmap2gs3d.sh ./data/<场景名> 30000
+./bash/data_colmap2gs3d.sh ./data/<场景名> <dense编号> 30000
 
 # 使用 2D Gaussian Splatting 训练（结果写入 data/<场景名>/2dgs）
-./bash/data_colmap2gs2d.sh ./data/<场景名> 30000
+./bash/data_colmap2gs2d.sh ./data/<场景名> <dense编号> 30000
+
+# 例如：使用 dense/1，训练 30000 次
+./bash/data_colmap2gs3d.sh ./data/umi_space_new 1 30000
+./bash/data_colmap2gs2d.sh ./data/umi_space_new 1 30000
 ```
 
 ## Gaussian 变换同步到 mesh
